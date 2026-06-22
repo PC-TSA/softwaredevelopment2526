@@ -1,0 +1,61 @@
+{
+  "disease_class": "DME",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "INL",
+      "status": "elevated"
+    },
+    {
+      "layer": "OPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "normal"
+    },
+    {
+      "layer": "RPE",
+      "status": "normal"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "diffuse thickening",
+      "location": "INL/OPL/ONL at and around the fovea (central 1/3)",
+      "relevance": "Indicates active edema and loss of normal foveal contour; associated with visual dysfunction and useful for monitoring response to therapy."
+    }
+  ],
+  "clinical_summary": "The B-scan demonstrates loss of the normal foveal depression with a dome-shaped central contour and generalized retinal thickening, most pronounced from the inner to outer nuclear layers. No discrete hyporeflective intraretinal cystoid spaces are clearly identified. There is no visible subretinal fluid or pigment epithelial detachment. The photoreceptor layer and RPE appear continuous without focal disruption. Vertical shadowing from inner retinal structures is present but does not represent fluid.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "diffuse thickening",
+      "type": "box",
+      "target": "original",
+      "layer": "",
+      "confidence": 0.78,
+      "coords": [
+        0.3,
+        0.29,
+        0.4,
+        0.42
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "608d24cf2ae3b6b5",
+  "_oct_image": "608d24cf2ae3b6b5_oct.png",
+  "_system_fingerprint": null
+}

@@ -1,0 +1,40 @@
+{
+  "disease_class": "NORMAL",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "normal"
+    },
+    {
+      "layer": "INL",
+      "status": "normal"
+    },
+    {
+      "layer": "OPL",
+      "status": "normal"
+    },
+    {
+      "layer": "ONL",
+      "status": "normal"
+    },
+    {
+      "layer": "PRL",
+      "status": "normal"
+    },
+    {
+      "layer": "RPE",
+      "status": "normal"
+    }
+  ],
+  "biomarker_table": [],
+  "clinical_summary": "The macular contour is normal with a well-formed foveal depression. All retinal layers from the NFL through the RPE are continuous and of expected thickness without displacement or disruption. There is no evidence of intraretinal cysts, subretinal fluid, pigment epithelial detachment, or other focal lesions. The RPE/Bruch\u2019s complex appears smooth without undulation or sub-RPE deposits. Overall, the OCT B-scan shows no visible abnormalities.",
+  "roi_list": [],
+  "_cached": false,
+  "_cache_key": "3f32265ee44161fd",
+  "_oct_image": "3f32265ee44161fd_oct.png",
+  "_system_fingerprint": null
+}

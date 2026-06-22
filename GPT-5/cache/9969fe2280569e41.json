@@ -1,0 +1,137 @@
+{
+  "disease_class": "CNV",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "normal"
+    },
+    {
+      "layer": "INL",
+      "status": "elevated"
+    },
+    {
+      "layer": "OPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "elevated"
+    },
+    {
+      "layer": "RPE",
+      "status": "elevated"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "subretinal fluid",
+      "location": "PRL subfoveal",
+      "relevance": "Indicates active exudation in CNV and is associated with worse visual outcomes if persistent."
+    },
+    {
+      "name": "PED",
+      "location": "RPE subfoveal",
+      "relevance": "RPE elevation suggests CNV involvement beneath the RPE and can signify active neovascular complex."
+    },
+    {
+      "name": "SHRM",
+      "location": "PRL subfoveal",
+      "relevance": "Subretinal hyperreflective material represents neovascular tissue or exudates and correlates with disease activity."
+    },
+    {
+      "name": "intraretinal fluid (cyst)",
+      "location": "INL nasal to fovea",
+      "relevance": "Cystic change reflects intraretinal exudation and edema from CNV leakage."
+    },
+    {
+      "name": "intraretinal fluid (cyst)",
+      "location": "INL temporal to fovea",
+      "relevance": "Additional cysts increase overall retinal thickening burden and indicate ongoing activity."
+    }
+  ],
+  "clinical_summary": "The B-scan demonstrates a central RPE elevation forming a small pigment epithelial detachment beneath the fovea. Overlying this is subretinal hyperreflective material with an adjacent pocket of subretinal fluid. Multiple small intraretinal hyporeflective cysts are seen in the parafoveal retina on both nasal and temporal sides. The outer retinal bands and photoreceptor layer are mildly irregular and displaced over the lesion. Overall, these visible findings are consistent with active CNV changes.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "SRF subfoveal",
+      "type": "box",
+      "target": "original",
+      "layer": "PRL",
+      "confidence": 0.82,
+      "coords": [
+        0.42,
+        0.44,
+        0.18,
+        0.12
+      ]
+    },
+    {
+      "biomarker_ref": 1,
+      "name": "PED subfoveal",
+      "type": "box",
+      "target": "original",
+      "layer": "RPE",
+      "confidence": 0.78,
+      "coords": [
+        0.4,
+        0.56,
+        0.2,
+        0.12
+      ]
+    },
+    {
+      "biomarker_ref": 2,
+      "name": "SHRM subfoveal",
+      "type": "box",
+      "target": "original",
+      "layer": "PRL",
+      "confidence": 0.7,
+      "coords": [
+        0.36,
+        0.48,
+        0.24,
+        0.1
+      ]
+    },
+    {
+      "biomarker_ref": 3,
+      "name": "IRF nasal",
+      "type": "box",
+      "target": "original",
+      "layer": "INL",
+      "confidence": 0.66,
+      "coords": [
+        0.22,
+        0.42,
+        0.12,
+        0.1
+      ]
+    },
+    {
+      "biomarker_ref": 4,
+      "name": "IRF temporal",
+      "type": "box",
+      "target": "original",
+      "layer": "INL",
+      "confidence": 0.66,
+      "coords": [
+        0.62,
+        0.44,
+        0.12,
+        0.1
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "9969fe2280569e41",
+  "_oct_image": "9969fe2280569e41_oct.png",
+  "_system_fingerprint": null
+}

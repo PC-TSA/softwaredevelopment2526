@@ -1,0 +1,118 @@
+{
+  "disease_class": "CNV",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "normal"
+    },
+    {
+      "layer": "INL",
+      "status": "normal"
+    },
+    {
+      "layer": "OPL",
+      "status": "normal"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "elevated"
+    },
+    {
+      "layer": "RPE",
+      "status": "elevated"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "subretinal hyperreflective material",
+      "location": "central macula above the RPE",
+      "relevance": "Hyperreflective material in the subretinal space supports the presence of a neovascular lesion consistent with CNV."
+    },
+    {
+      "name": "RPE elevation",
+      "location": "central subfoveal RPE",
+      "relevance": "Focal elevation of the RPE is consistent with a CNV-associated fibrovascular complex or pigment epithelial detachment."
+    },
+    {
+      "name": "outer retinal elevation",
+      "location": "ONL/PRL overlying the subfoveal lesion",
+      "relevance": "Elevation of the outer retinal layers reflects distortion from the underlying neovascular complex."
+    },
+    {
+      "name": "subretinal hyporeflective space",
+      "location": "central foveal region adjacent to the RPE elevation",
+      "relevance": "A small hyporeflective space near the lesion may represent subretinal fluid, which can indicate active CNV."
+    }
+  ],
+  "clinical_summary": "The OCT B-scan is labeled as CNV and shows a focal subfoveal abnormality involving the outer retina and RPE. There is subretinal hyperreflective material centered beneath the fovea, with associated elevation of the RPE and overlying ONL/PRL layers. The inner retinal layers remain relatively preserved. A small adjacent hyporeflective space may represent subretinal fluid. Overall, the findings are consistent with CNV centered at the macula with outer retinal and RPE elevation.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "Subretinal hyperreflective material",
+      "type": "box",
+      "target": "original",
+      "layer": "PRL/RPE interface",
+      "confidence": 0.88,
+      "coords": [
+        0.4,
+        0.52,
+        0.24,
+        0.22
+      ]
+    },
+    {
+      "biomarker_ref": 1,
+      "name": "RPE elevation",
+      "type": "box",
+      "target": "both",
+      "layer": "RPE",
+      "confidence": 0.86,
+      "coords": [
+        0.42,
+        0.58,
+        0.22,
+        0.2
+      ]
+    },
+    {
+      "biomarker_ref": 2,
+      "name": "Outer retinal elevation",
+      "type": "box",
+      "target": "both",
+      "layer": "ONL/PRL",
+      "confidence": 0.82,
+      "coords": [
+        0.36,
+        0.42,
+        0.34,
+        0.28
+      ]
+    },
+    {
+      "biomarker_ref": 3,
+      "name": "Subretinal hyporeflective space",
+      "type": "box",
+      "target": "original",
+      "layer": "PRL/RPE interface",
+      "confidence": 0.7,
+      "coords": [
+        0.51,
+        0.54,
+        0.13,
+        0.16
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "cnv_segmented_scan_04",
+  "_oct_image": "image04.png",
+  "_system_fingerprint": null
+}

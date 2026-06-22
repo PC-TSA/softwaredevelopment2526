@@ -1,0 +1,99 @@
+{
+  "disease_class": "DME",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "INL",
+      "status": "elevated"
+    },
+    {
+      "layer": "OPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "normal"
+    },
+    {
+      "layer": "RPE",
+      "status": "normal"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "diffuse retinal thickening",
+      "location": "GCL/IPL, INL, OPL, and ONL (central and parafoveal macula)",
+      "relevance": "Broad thickening of the inner and middle retinal layers supports macular edema and reflects increased intraretinal fluid burden."
+    },
+    {
+      "name": "intraretinal hyporeflective fluid spaces",
+      "location": "OPL/ONL (central macula extending parafoveally)",
+      "relevance": "Hyporeflective spaces within the retina are consistent with intraretinal fluid accumulation, a key structural feature of DME."
+    },
+    {
+      "name": "hyperreflective foci",
+      "location": "INL/OPL (central and temporal parafoveal retina)",
+      "relevance": "Small punctate hyperreflective lesions may represent inflammatory or lipid-associated deposits and are commonly associated with diabetic macular edema activity."
+    }
+  ],
+  "clinical_summary": "The OCT B-scan is labeled as DME and shows a broad, shallow elevation of the central macula with diffuse thickening of the GCL/IPL, INL, OPL, and ONL. The segmented scan supports expansion of the inner and middle retinal layers across the central and parafoveal region. Subtle hyporeflective intraretinal fluid spaces are present within the OPL/ONL region, and scattered hyperreflective foci are visible in the inner-to-middle retina. The photoreceptor layer and RPE remain largely continuous without clear subretinal fluid or pigment epithelial detachment. Overall, the findings are consistent with mild-to-moderate DME with preserved outer retinal and RPE integrity.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "Diffuse retinal thickening",
+      "type": "box",
+      "target": "both",
+      "layer": "GCL/IPL-INL-OPL-ONL",
+      "confidence": 0.83,
+      "coords": [
+        0.08,
+        0.24,
+        0.78,
+        0.43
+      ]
+    },
+    {
+      "biomarker_ref": 1,
+      "name": "Intraretinal hyporeflective fluid spaces",
+      "type": "box",
+      "target": "original",
+      "layer": "OPL/ONL",
+      "confidence": 0.74,
+      "coords": [
+        0.24,
+        0.43,
+        0.48,
+        0.17
+      ]
+    },
+    {
+      "biomarker_ref": 2,
+      "name": "Hyperreflective foci",
+      "type": "box",
+      "target": "original",
+      "layer": "INL/OPL",
+      "confidence": 0.68,
+      "coords": [
+        0.38,
+        0.27,
+        0.32,
+        0.18
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "dme_segmented_scan_03",
+  "_oct_image": "image03.png",
+  "_system_fingerprint": null
+}

@@ -1,0 +1,94 @@
+{
+  "disease_class": "DME",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "normal"
+    },
+    {
+      "layer": "INL",
+      "status": "normal"
+    },
+    {
+      "layer": "OPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "normal"
+    },
+    {
+      "layer": "RPE",
+      "status": "normal"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "subtle intraretinal cystoid spaces",
+      "location": "OPL/ONL (central to parafoveal macula)",
+      "relevance": "Small hyporeflective intraretinal spaces suggest fluid accumulation within the retinal tissue, supporting a DME classification."
+    },
+    {
+      "name": "diffuse retinal thickening",
+      "location": "INL/OPL/ONL (central macula)",
+      "relevance": "Mild thickening of the inner and outer nuclear retinal layers is consistent with macular edema and indicates increased retinal fluid burden."
+    }
+  ],
+  "clinical_summary": "The OCT B-scan is labeled as DME and shows mild central macular edema with subtle thickening of the OPL, and ONL. Small hyporeflective intraretinal cystoid spaces are present within the central to parafoveal retina, most consistent with intraretinal fluid. Scattered hyperreflective foci are visible near the inner and middle retinal layers. The PRL and RPE remain continuous, and there is no clear subretinal fluid or pigment epithelial detachment. Overall, the findings are consistent with mild DME without obvious outer retinal or RPE disruption.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "Subtle intraretinal cystoid spaces",
+      "type": "box",
+      "target": "original",
+      "layer": "OPL/ONL",
+      "confidence": 0.76,
+      "coords": [
+        0.32,
+        0.36,
+        0.26,
+        0.18
+      ]
+    },
+    {
+      "biomarker_ref": 1,
+      "name": "Diffuse retinal thickening",
+      "type": "box",
+      "target": "original",
+      "layer": "INL/OPL/ONL",
+      "confidence": 0.72,
+      "coords": [
+        0.22,
+        0.28,
+        0.58,
+        0.34
+      ]
+    },
+    {
+      "biomarker_ref": 2,
+      "name": "Scattered hyperreflective foci",
+      "type": "box",
+      "target": "original",
+      "layer": "INL/OPL",
+      "confidence": 0.66,
+      "coords": [
+        0.28,
+        0.31,
+        0.42,
+        0.16
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "eca2da0d2287e59c",
+  "_oct_image": "eca2da0d2287e59c_oct.png",
+  "_system_fingerprint": null
+}

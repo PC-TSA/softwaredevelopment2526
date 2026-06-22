@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OCT Diagnostic AI: Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:           oklch(0.985 0.003 250);
+  --bg-2:         oklch(0.965 0.005 250);
+  --surface:      #ffffff;
+  --surface-2:    oklch(0.975 0.003 250);
+  --border:       oklch(0.91 0.008 255);
+  --border-soft:  oklch(0.945 0.006 255);
+  --ink:          oklch(0.22 0.02 260);
+  --ink-2:        oklch(0.42 0.015 260);
+  --ink-3:        oklch(0.62 0.012 260);
+  --ink-4:        oklch(0.78 0.008 260);
+
+  --accent-h:     258;
+  --accent:       oklch(0.52 0.18 var(--accent-h));
+  --accent-2:     oklch(0.62 0.18 var(--accent-h));
+  --accent-soft:  oklch(0.96 0.03 var(--accent-h));
+  --accent-line:  oklch(0.88 0.06 var(--accent-h));
+  --violet:       oklch(0.62 0.20 295);
+
+  --green:        oklch(0.58 0.14 155);
+  --green-soft:   oklch(0.95 0.04 155);
+  --amber:        oklch(0.74 0.16 70);
+  --amber-soft:   oklch(0.96 0.04 70);
+  --red:          oklch(0.6 0.20 25);
+  --red-soft:     oklch(0.96 0.03 25);
+  --orange:       oklch(0.66 0.18 50);
+  --orange-soft:  oklch(0.96 0.04 50);
+
+  --radius-sm:    8px;
+  --radius:       12px;
+  --radius-lg:    16px;
+  --shadow-sm:    0 1px 2px oklch(0.2 0.02 260 / 0.04);
+  --shadow:       0 1px 3px oklch(0.2 0.02 260 / 0.06), 0 8px 24px oklch(0.2 0.02 260 / 0.06);
+
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg:           oklch(0.16 0.012 260);
+  --bg-2:         oklch(0.19 0.014 260);
+  --surface:      oklch(0.21 0.014 260);
+  --surface-2:    oklch(0.24 0.015 260);
+  --border:       oklch(0.30 0.018 260);
+  --border-soft:  oklch(0.26 0.016 260);
+  --ink:          oklch(0.96 0.005 260);
+  --ink-2:        oklch(0.78 0.012 260);
+  --ink-3:        oklch(0.60 0.014 260);
+  --ink-4:        oklch(0.45 0.014 260);
+  --accent:       oklch(0.72 0.16 var(--accent-h));
+  --accent-2:     oklch(0.78 0.15 var(--accent-h));
+  --accent-soft:  oklch(0.30 0.06 var(--accent-h));
+  --accent-line:  oklch(0.40 0.10 var(--accent-h));
+  --green-soft:   oklch(0.28 0.05 155);
+  --amber-soft:   oklch(0.28 0.05 70);
+  --red-soft:     oklch(0.28 0.05 25);
+  --orange-soft:  oklch(0.28 0.05 50);
+  --shadow:       0 1px 3px oklch(0 0 0 / 0.3), 0 8px 24px oklch(0 0 0 / 0.4);
+}
+
+body {
+  font-family: var(--font-body); background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; min-height: 100vh;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  transition: background .2s ease, color .2s ease;
+}
+::selection { background: var(--accent-soft); color: var(--accent); }
+
+/* topbar */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid var(--border-soft);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; height: 56px; flex-shrink: 0;
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.topbar-name { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+.topbar-sub { font-size: 10px; color: var(--ink-3); font-family: var(--font-body); }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.status-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 5px 11px; border-radius: 99px;
+  font-size: 11px; color: var(--ink-2); font-family: var(--font-mono);
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-4); }
+.status-dot.ready { background: var(--green); box-shadow: 0 0 0 3px color-mix(in oklab, var(--green) 25%, transparent); }
+.status-dot.warn { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in oklab, var(--amber) 25%, transparent); }
+.back-link { font-size: 12.5px; color: var(--ink-2); text-decoration: none; font-weight: 500; transition: color .15s; }
+.back-link:hover { color: var(--ink); }
+.theme-toggle {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--ink-2); cursor: pointer; transition: all .15s;
+}
+.theme-toggle:hover { color: var(--ink); border-color: var(--ink-3); }
+.theme-toggle svg { width: 13px; height: 13px; }
+:root[data-theme="light"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="dark"]  .theme-toggle .icon-sun  { display: none; }
+
+/* layout */
+.layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 56px); }
+
+.sidebar {
+  width: 260px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border-soft);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+
+.upload-section { padding: 16px; border-bottom: 1px solid var(--border-soft); }
+.upload-btn {
+  width: 100%; padding: 11px 14px;
+  background: var(--ink); color: var(--bg);
+  border: 1px solid var(--ink); border-radius: 10px;
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  gap: 8px; transition: transform .12s;
+}
+.upload-btn:hover { transform: translateY(-1px); }
+.upload-btn:disabled { opacity: 0.5; cursor: wait; transform: none; }
+.upload-hint { font-size: 10px; color: var(--ink-3); margin-top: 9px; text-align: center; font-family: var(--font-mono); letter-spacing: 0.04em; }
+
+.img-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; cursor: pointer;
+  border: none; background: none; width: 100%; text-align: left;
+  font-family: var(--font-body); font-size: 13px; color: var(--ink-2);
+  transition: background .12s, color .12s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+.img-btn:hover { background: var(--bg-2); color: var(--ink); }
+.img-btn.active {
+  background: var(--accent-soft); color: var(--accent);
+  border-left-color: var(--accent); font-weight: 500;
+}
+.img-thumb {
+  width: 36px; height: 36px; border-radius: 6px;
+  background: var(--bg-2); border: 1px solid var(--border-soft);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 8px; color: var(--ink-3); font-family: var(--font-mono);
+  overflow: hidden;
+}
+.img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.img-label { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.img-id { font-size: 12px; font-family: var(--font-mono); color: var(--ink); }
+.img-btn:not(.active) .img-id { color: var(--ink-2); }
+.img-cls { font-size: 10px; color: var(--ink-3); font-family: var(--font-mono); letter-spacing: 0.02em; }
+.img-btn.active .img-cls { color: var(--accent); }
+
+/* main */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; background: var(--bg); }
+
+.tabs-bar {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
+  display: flex; align-items: center;
+  padding: 0 28px; gap: 0; flex-shrink: 0;
+  position: sticky; top: 0; z-index: 50;
+}
+.tab-btn {
+  padding: 14px 18px; border: none; background: none; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--ink-3);
+  font-family: var(--font-body);
+  border-bottom: 1.5px solid transparent;
+  margin-bottom: -1px; transition: color .12s, border-color .12s;
+  position: relative;
+}
+.tab-btn:hover { color: var(--ink-2); }
+.tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+.tab-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.tab-content { display: none; padding: 32px 32px 80px; flex: 1; }
+.tab-content.active { display: block; }
+
+/* card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.card-title {
+  font-size: 10.5px; font-weight: 500; letter-spacing: 0.07em;
+  color: var(--ink-3); font-family: var(--font-mono);
+  margin-bottom: 16px; text-transform: uppercase;
+}
+
+/* classification */
+.clf-grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .clf-grid { grid-template-columns: 1fr; } }
+
+.pred-class {
+  font-family: var(--font-display);
+  font-size: 48px; font-weight: 600;
+  color: var(--ink); line-height: 1;
+  letter-spacing: -0.035em;
+  margin-bottom: 8px;
+}
+.pred-conf {
+  font-size: 12px; color: var(--ink-3); font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+.pred-conf strong { color: var(--ink); font-weight: 500; }
+
+.prob-bars { margin-top: 18px; display: flex; flex-direction: column; gap: 13px; }
+.prob-row { display: flex; flex-direction: column; gap: 6px; }
+.prob-header { display: flex; justify-content: space-between; font-size: 12px; }
+.prob-name { color: var(--ink-2); font-weight: 500; font-family: var(--font-body); }
+.prob-pct { color: var(--ink-3); font-family: var(--font-mono); }
+.prob-bar-bg {
+  height: 4px; background: var(--bg-2);
+  border-radius: 99px; overflow: hidden;
+  border: 1px solid var(--border-soft);
+}
+.prob-bar-fill {
+  height: 100%; border-radius: 99px;
+  transition: width .8s cubic-bezier(.22,1,.36,1);
+}
+.prob-bar-fill.top { background: var(--accent); }
+.prob-bar-fill.other { background: var(--ink-4); }
+
+.oct-preview {
+  max-width: 100%; border-radius: 8px;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+/* segmentation */
+.seg-grid { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .seg-grid { grid-template-columns: 1fr; } }
+
+.seg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 720px) { .seg-pair { grid-template-columns: 1fr; } }
+.seg-pair-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.seg-pair-label {
+  font-size: 11px; color: var(--ink-3); font-family: var(--font-mono);
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.seg-pair .seg-canvas { width: 100%; max-width: 100%; }
+.seg-pair .seg-canvas-wrap { display: block; width: 100%; }
+
+.seg-canvas-wrap { position: relative; display: inline-block; max-width: 100%; }
+.seg-canvas {
+  display: block; max-width: 100%;
+  border-radius: 10px; border: 1px solid var(--border);
+  cursor: crosshair; image-rendering: pixelated;
+}
+.seg-tooltip {
+  position: absolute; background: var(--ink); color: var(--bg);
+  padding: 6px 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 500; font-family: var(--font-mono);
+  pointer-events: none; opacity: 0; transition: opacity .12s;
+  z-index: 10; box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.seg-tooltip.visible { opacity: 1; }
+.seg-tooltip-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+  margin-right: 6px; vertical-align: middle;
+}
+.layer-legend { display: flex; flex-direction: column; gap: 2px; }
+.legend-row {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--ink-2);
+  padding: 7px 10px; border-radius: 6px; transition: background .12s;
+  font-family: var(--font-body);
+}
+.legend-row.active { background: var(--accent-soft); color: var(--accent); }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+/* tsne */
+.tsne-img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+/* report */
+.report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 1100px) { .report-grid { grid-template-columns: 1fr; } }
+.report-full { grid-column: 1 / -1; }
+
+table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.data-table th {
+  text-align: left; font-size: 10px; letter-spacing: 0.08em;
+  color: var(--ink-3); font-weight: 500;
+  padding: 9px 12px; border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono); text-transform: uppercase;
+}
+table.data-table td {
+  padding: 11px 12px; border-bottom: 1px solid var(--border-soft);
+  color: var(--ink-2); font-family: var(--font-body);
+}
+table.data-table tr:last-child td { border-bottom: none; }
+
+.status-badge {
+  padding: 3px 9px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 500;
+  font-family: var(--font-mono); letter-spacing: 0.03em;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.status-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.status-elevated { background: var(--orange-soft); color: var(--orange); }
+.status-disrupted { background: var(--red-soft); color: var(--red); }
+.status-irregular { background: color-mix(in oklab, var(--violet) 12%, transparent); color: var(--violet); }
+.status-normal { background: var(--green-soft); color: var(--green); }
+
+.biomarker-block {
+  background: var(--bg-2);
+  border: 1px solid var(--border-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.biomarker-name { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; font-family: var(--font-display); letter-spacing: -0.01em; }
+.biomarker-loc { font-size: 11px; color: var(--ink-3); font-family: var(--font-mono); margin-bottom: 8px; }
+.biomarker-rel { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+
+.clinical-text { font-size: 14px; color: var(--ink-2); line-height: 1.7; }
+
+.disease-banner {
+  display: flex; align-items: center; gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 60%),
+    var(--surface);
+}
+.disease-name {
+  font-family: var(--font-display);
+  font-size: 32px; font-weight: 600;
+  letter-spacing: -0.03em;
+  background: linear-gradient(95deg, var(--accent), var(--violet));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.disease-label {
+  font-size: 10.5px; color: var(--ink-3);
+  font-family: var(--font-mono); letter-spacing: 0.06em;
+  margin-bottom: 4px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* badges */
+.model-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 500;
+  font-family: var(--font-mono); letter-spacing: 0.04em;
+}
+.model-badge.loaded { background: var(--green-soft); color: var(--green); }
+.model-badge.demo { background: var(--amber-soft); color: var(--amber); }
+.model-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* loading */
+.loading-card {
+  text-align: center; padding: 60px 40px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+.spinner-ring {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+  margin: 0 auto 18px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-title { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.loading-stages {
+  display: flex; flex-direction: column; gap: 6px;
+  max-width: 360px; margin: 22px auto 0; text-align: left;
+}
+.loading-stage {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 11.5px; color: var(--ink-3);
+  font-family: var(--font-mono); letter-spacing: 0.02em;
+  opacity: .35; transition: opacity .25s, color .25s;
+}
+.loading-stage.done { opacity: 1; color: var(--green); }
+.loading-stage.active { opacity: 1; color: var(--accent); }
+.loading-stage-marker { width: 14px; flex-shrink: 0; text-align: center; font-weight: 600; }
+
+.empty-state {
+  text-align: center; padding: 80px 40px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.empty-state svg { width: 36px; height: 36px; color: var(--ink-4); margin-bottom: 8px; }
+.empty-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; }
+.empty-sub { font-size: 13px; color: var(--ink-3); max-width: 360px; line-height: 1.55; }
+
+/* sub-tabs */
+.sub-tabs-bar {
+  background: var(--bg-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  display: inline-flex; gap: 2px; padding: 3px;
+  margin-bottom: 24px;
+}
+.sub-tab-btn {
+  padding: 7px 14px; border: none; background: none; cursor: pointer;
+  font-size: 12px; font-weight: 500; color: var(--ink-3);
+  font-family: var(--font-body); border-radius: 7px;
+  transition: all .12s;
+}
+.sub-tab-btn:hover { color: var(--ink-2); }
+.sub-tab-btn.active { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-sm); }
+.sub-tab-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.sub-tab-content { display: none; }
+.sub-tab-content.active { display: block; }
+
+/* SEPIA */
+.sepia-summary {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0; margin-bottom: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--surface);
+}
+@media (max-width: 880px) { .sepia-summary { grid-template-columns: 1fr; } }
+.sepia-stat { padding: 18px 20px; border-right: 1px solid var(--border-soft); }
+.sepia-stat:last-child { border-right: none; }
+.sepia-stat-label {
+  font-size: 10px; color: var(--ink-3);
+  font-family: var(--font-mono); letter-spacing: 0.06em;
+  margin-bottom: 8px; text-transform: uppercase;
+}
+.sepia-stat-value {
+  font-family: var(--font-display);
+  font-size: 26px; font-weight: 600;
+  color: var(--ink); letter-spacing: -0.025em; line-height: 1;
+}
+.sepia-stat-value.sev-normal     { color: var(--green); }
+.sepia-stat-value.sev-mild       { color: oklch(0.75 0.15 75); }
+.sepia-stat-value.sev-modi       { color: var(--orange); }
+.sepia-stat-value.sev-modii      { color: oklch(0.6 0.18 35); }
+.sepia-stat-value.sev-severe     { color: var(--red); }
+
+.sepia-card { padding: 24px; }
+
+.sepia-scale-container {
+  padding: 60px 20px 50px;
+  position: relative; margin-top: 16px;
+}
+.sepia-scale {
+  display: flex; height: 48px;
+  border-radius: 8px; overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-soft);
+}
+.sepia-zone {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 500; font-size: 11px;
+  letter-spacing: 0.08em; font-family: var(--font-mono);
+  border-right: 1px solid color-mix(in oklab, white 40%, transparent);
+}
+.sepia-zone:last-child { border-right: none; }
+.sepia-zone.zone-normal     { background: linear-gradient(135deg, oklch(0.65 0.13 155), oklch(0.55 0.13 155)); }
+.sepia-zone.zone-mild       { background: linear-gradient(135deg, oklch(0.82 0.14 90),  oklch(0.74 0.16 78)); color: oklch(0.3 0.05 80); }
+.sepia-zone.zone-modi       { background: linear-gradient(135deg, oklch(0.74 0.17 60),  oklch(0.66 0.18 50)); }
+.sepia-zone.zone-modii      { background: linear-gradient(135deg, oklch(0.68 0.19 40),  oklch(0.6 0.2 30)); }
+.sepia-zone.zone-severe     { background: linear-gradient(135deg, oklch(0.6 0.21 25),   oklch(0.5 0.21 22)); }
+
+.sepia-ticks { position: relative; height: 20px; margin-top: 10px; }
+.sepia-tick {
+  position: absolute; top: 0; font-size: 10.5px;
+  color: var(--ink-3); font-family: var(--font-mono);
+  transform: translateX(-50%);
+}
+.sepia-tick:first-child { transform: translateX(0); }
+
+.sepia-marker {
+  position: absolute; bottom: 70px;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  transition: left 1.4s cubic-bezier(.22,1,.36,1);
+  pointer-events: none;
+}
+.sepia-marker-label {
+  background: var(--ink); color: var(--bg);
+  padding: 6px 12px; border-radius: 6px;
+  font-weight: 600; font-size: 13px;
+  font-family: var(--font-mono);
+  box-shadow: var(--shadow);
+  margin-bottom: 6px; white-space: nowrap;
+  position: relative;
+}
+.sepia-marker-label::after {
+  content: ""; position: absolute;
+  bottom: -5px; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--ink); border-bottom: 0;
+}
+.sepia-marker-line {
+  width: 2px; height: 70px;
+  background: var(--ink); border-radius: 2px;
+}
+.sepia-marker-pulse {
+  width: 14px; height: 14px;
+  background: var(--ink); border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--ink) 50%, transparent);
+  animation: pulse 1.6s infinite;
+  position: absolute; bottom: -7px;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ink) 50%, transparent); }
+  70% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--ink) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ink) 0%, transparent); }
+}
+
+.sepia-explanation {
+  background: var(--bg-2);
+  border: 1px solid var(--border-soft);
+  border-left: 2px solid var(--accent);
+  padding: 16px 20px; border-radius: 8px;
+  margin-top: 20px; font-size: 13px;
+  color: var(--ink-2); line-height: 1.7;
+}
+.sepia-explanation strong { color: var(--ink); font-weight: 600; }
+.sepia-not-configured {
+  background: var(--amber-soft); border: 1px solid color-mix(in oklab, var(--amber) 30%, transparent);
+  border-radius: 10px; padding: 22px;
+  color: var(--ink-2); font-size: 13px; line-height: 1.7;
+}
+.sepia-not-configured strong { color: var(--amber); }
+.sepia-not-configured code {
+  background: var(--surface); padding: 2px 8px;
+  border-radius: 4px; font-family: var(--font-mono);
+  font-size: 11px; color: var(--ink); border: 1px solid var(--border-soft);
+}
+
+/* pipeline reveal */
+.pipeline-cta {
+  margin-top: 20px; text-align: center; padding: 32px 32px 36px;
+  border: 1px dashed var(--border);
+  background: linear-gradient(180deg, var(--bg-2), transparent);
+}
+.pipeline-cta-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.015em; margin-bottom: 6px; }
+.pipeline-cta-sub { font-size: 13px; color: var(--ink-2); margin-bottom: 18px; }
+.pipeline-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: var(--bg); border: none;
+  padding: 11px 22px; border-radius: 10px;
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: transform .12s;
+}
+.pipeline-btn:hover { transform: translateY(-1px); }
+.pipeline-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+#pipeline-section { margin-top: 24px; }
+.pipeline-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+@media (max-width: 1100px) { .pipeline-grid { grid-template-columns: repeat(2, 1fr); } }
+.pipeline-step {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 14px;
+  position: relative; opacity: 0.25; transform: translateY(8px);
+  transition: opacity .5s ease, transform .5s ease;
+}
+.pipeline-step.revealed { opacity: 1; transform: translateY(0); }
+.step-num {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 10px; color: var(--accent);
+  font-family: var(--font-mono);
+  background: var(--accent-soft);
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+}
+.step-img {
+  background: var(--bg); border-radius: 6px;
+  aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 12px; overflow: hidden;
+  border: 1px solid var(--border-soft);
+}
+.step-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.step-img .spinner-ring { width: 22px; height: 22px; margin: 0; }
+.step-name { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; line-height: 1.3; letter-spacing: -0.01em; }
+.step-desc { font-size: 10.5px; color: var(--ink-3); line-height: 1.55; font-family: var(--font-mono); }
+
+.pipeline-final-note {
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 60%),
+    var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 16px 20px;
+  margin-top: 18px; font-size: 13px;
+  color: var(--ink-2); line-height: 1.6;
+  opacity: 0; transition: opacity .6s;
+}
+.pipeline-final-note.revealed { opacity: 1; }
+.pipeline-final-note strong { color: var(--ink); font-weight: 600; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="/" class="topbar-brand">
+    <div>
+      <div class="topbar-name">OCT Diagnostic AI</div>
+      <div class="topbar-sub">Made by finalist in Pycharm, 2026</div>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <div class="status-pill">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">checking…</span>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+    <a href="/" class="back-link">← Home</a>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="upload-section">
+      <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" style="display:none;">
+      <button class="upload-btn" id="upload-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        Upload OCT scan
+      </button>
+      <div class="upload-hint">PNG, JPEG, TIFF, BMP</div>
+    </div>
+
+    <div id="upload-row-container"></div>
+  </nav>
+
+  <div class="main">
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="classification">Classification</button>
+      <button class="tab-btn" data-tab="severity">Severity</button>
+      <button class="tab-btn" data-tab="reasoning">Reasoning</button>
+    </div>
+
+    <div class="tab-content active" id="tab-classification">
+      <div id="clf-body"><div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="empty-title">Upload an OCT scan</div><div class="empty-sub">Image Citation: Kermany, D.; Zhang, K.; & Goldbaum, M.; (2018) Dataset, Kaggle, https://www.kaggle.com/datasets/rahasahly/oct2017</div></div></div>
+    </div>
+
+    <div class="tab-content" id="tab-severity">
+      <div id="sepia-body"><div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>
+        <div class="empty-title">Upload an OCT scan</div><div class="empty-sub">Upload a scan to view its severity quantification.</div></div></div>
+    </div>
+
+    <div class="tab-content" id="tab-reasoning">
+      <div class="sub-tabs-bar">
+        <button class="sub-tab-btn active" data-subtab="segmentation">Segmentation</button>
+        <button class="sub-tab-btn" data-subtab="tsne">t-SNE</button>
+        <button class="sub-tab-btn" data-subtab="report">Clinical Report</button>
+      </div>
+      <div class="sub-tab-content active" id="subtab-segmentation">
+        <div id="seg-body"><div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+          <div class="empty-title">Upload an OCT scan</div><div class="empty-sub">Upload a scan to view layer segmentation.</div></div></div>
+      </div>
+      <div class="sub-tab-content" id="subtab-tsne">
+        <div id="tsne-body"><div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="8" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="7" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+          <div class="empty-title">Upload an OCT scan</div><div class="empty-sub">Upload a scan to view its embedding.</div></div></div>
+      </div>
+      <div class="sub-tab-content" id="subtab-report">
+        <div id="report-body"><div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+          <div class="empty-title">Upload an OCT scan</div><div class="empty-sub">Upload a scan to view its clinical report.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* theme */
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("rs-theme", t); } catch(e) {}
+}
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute("data-theme");
+  setTheme(cur === "dark" ? "light" : "dark");
+}
+(function() {
+  try {
+    var saved = localStorage.getItem("rs-theme");
+    if (saved) setTheme(saved);
+    else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+    else setTheme("light");
+  } catch(e) {}
+})();
+
+/* state */
+var currentIdx = null;
+var activeTab = "classification";
+var activeSubTab = "segmentation";
+var imageCache = {};
+var uploadMatchedIdx = null;
+var uploadFilename = null;
+var MIN_DELAY_MS = 2000;
+
+var LAYER_COLORS = ["#000000","#8c00d4","#1a1ae6","#00e6e6","#00cc00","#fff200","#ff8000","#e60d0d"];
+var LAYER_NAMES  = ["Background","RNFL","GCL+IPL","INL","OPL","ONL","IS/OS","RPE"];
+
+function isUpload(idx) { return idx === "upload"; }
+function effectiveIdx(idx, tab) {
+  if (isUpload(idx) && uploadMatchedIdx !== null && (tab === "tsne" || tab === "report")) return uploadMatchedIdx;
+  return idx;
+}
+function imgUrl(idx) { return isUpload(idx) ? "/api/upload/image" : "/api/image/" + idx; }
+function clsUrl(idx) { return isUpload(idx) ? "/api/upload/classify" : "/api/classify/" + idx; }
+function segUrl(idx) { return isUpload(idx) ? "/api/upload/segment"  : "/api/segment/" + idx; }
+function sepiaUrl(idx) { return isUpload(idx) ? "/api/upload/sepia" : "/api/sepia/" + idx; }
+
+/* loading wrapper */
+async function withLoading(containerId, stages, fetchFn, cacheKey) {
+  if (cacheKey && imageCache[cacheKey.idx] && imageCache[cacheKey.idx][cacheKey.type]) {
+    return imageCache[cacheKey.idx][cacheKey.type];
+  }
+  var el = document.getElementById(containerId);
+  var stagesHTML = stages.map(function(s, i) {
+    return '<div class="loading-stage' + (i === 0 ? ' active' : '') + '" data-stage="' + i + '"><span class="loading-stage-marker">›</span> ' + s + '</div>';
+  }).join('');
+  el.innerHTML = '<div class="loading-card"><div class="spinner-ring"></div>' +
+    '<div class="loading-title">Processing…</div>' +
+    '<div class="loading-stages">' + stagesHTML + '</div></div>';
+
+  var stageEls = el.querySelectorAll(".loading-stage");
+  var stepDelay = MIN_DELAY_MS / stages.length;
+  for (var i = 1; i < stages.length; i++) {
+    (function(idx) {
+      setTimeout(function() {
+        if (stageEls[idx-1]) {
+          stageEls[idx-1].classList.remove("active");
+          stageEls[idx-1].classList.add("done");
+          stageEls[idx-1].querySelector(".loading-stage-marker").textContent = "✓";
+        }
+        if (stageEls[idx]) stageEls[idx].classList.add("active");
+      }, stepDelay * idx);
+    })(i);
+  }
+  var minDelay = new Promise(function(r){ setTimeout(r, MIN_DELAY_MS); });
+  var results  = await Promise.all([fetchFn(), minDelay]);
+  var data = results[0];
+  stageEls.forEach(function(s){
+    s.classList.remove("active"); s.classList.add("done");
+    s.querySelector(".loading-stage-marker").textContent = "✓";
+  });
+  await new Promise(function(r){ setTimeout(r, 150); });
+  if (cacheKey) {
+    if (!imageCache[cacheKey.idx]) imageCache[cacheKey.idx] = {};
+    imageCache[cacheKey.idx][cacheKey.type] = data;
+  }
+  return data;
+}
+
+/* boot */
+async function boot() {
+  try {
+    var s = await fetch("/api/status").then(function(r){ return r.json(); });
+    var dot = document.getElementById("status-dot");
+    var txt = document.getElementById("status-text");
+    if (s.classifier_loaded && s.segmenter_loaded) { dot.className = "status-dot ready"; txt.textContent = "models ready"; }
+    else if (s.torch) { dot.className = "status-dot warn"; txt.textContent = "demo mode"; }
+    else { dot.className = "status-dot warn"; txt.textContent = "no pytorch"; }
+  } catch(e) {}
+}
+
+/* upload */
+document.getElementById("upload-btn").addEventListener("click", function() {
+  document.getElementById("file-input").click();
+});
+document.getElementById("file-input").addEventListener("change", async function(e) {
+  var file = e.target.files[0]; if (!file) return;
+  var btn = document.getElementById("upload-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner-ring" style="width:14px;height:14px;border-width:2px;margin:0;"></div> Uploading…';
+  var fd = new FormData(); fd.append("file", file);
+  try {
+    var res = await fetch("/api/upload", { method: "POST", body: fd }).then(function(r){ return r.json(); });
+    if (res.success) {
+      delete imageCache["upload"];
+      uploadMatchedIdx = res.matched_idx;
+      uploadFilename = res.filename;
+      var matchLabel = (uploadMatchedIdx !== null) ? 'matched: image' + String(uploadMatchedIdx).padStart(2, "0") : file.name.substring(0, 22);
+      var container = document.getElementById("upload-row-container");
+      container.innerHTML =
+        '<button class="img-btn" data-idx="upload">' +
+          '<div class="img-thumb"><img src="/api/upload/image?t=' + Date.now() + '" alt="upload"></div>' +
+          '<div class="img-label">' +
+            '<span class="img-id">Uploaded</span>' +
+            '<span class="img-cls" id="cls-upload">' + matchLabel + '</span>' +
+          '</div>' +
+        '</button>';
+      container.querySelector("button").addEventListener("click", function(){ selectImage("upload"); });
+      selectImage("upload");
+    } else { alert("Upload failed: " + (res.error || "unknown error")); }
+  } catch(err) { alert("Upload failed: " + err.message); }
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg> Upload OCT scan';
+  e.target.value = "";
+});
+
+/* tabs */
+document.querySelectorAll(".tab-btn").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    if (btn.disabled) return;
+    document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    document.querySelectorAll(".tab-content").forEach(function(c){ c.classList.remove("active"); });
+    btn.classList.add("active");
+    activeTab = btn.dataset.tab;
+    document.getElementById("tab-" + activeTab).classList.add("active");
+    if (currentIdx !== null) renderActive();
+  });
+});
+document.querySelectorAll(".sub-tab-btn").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    if (btn.disabled) return;
+    document.querySelectorAll(".sub-tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    document.querySelectorAll(".sub-tab-content").forEach(function(c){ c.classList.remove("active"); });
+    btn.classList.add("active");
+    activeSubTab = btn.dataset.subtab;
+    document.getElementById("subtab-" + activeSubTab).classList.add("active");
+    if (currentIdx !== null) renderActive();
+  });
+});
+
+function renderActive() {
+  if (activeTab === "classification") renderClassification(currentIdx);
+  else if (activeTab === "severity") renderSepia(currentIdx);
+  else if (activeTab === "reasoning") {
+    if (activeSubTab === "segmentation") renderSegmentation(currentIdx);
+    else if (activeSubTab === "tsne") {
+      if (isUpload(currentIdx) && uploadMatchedIdx === null) {
+        document.getElementById("tsne-body").innerHTML = '<div class="empty-state"><div class="empty-title">Not available for this upload</div><div class="empty-sub">Upload a file named image00–image10 to view its t-SNE.</div></div>';
+      } else {
+        renderTsne(effectiveIdx(currentIdx, "tsne"), isUpload(currentIdx));
+      }
+    }
+    else if (activeSubTab === "report") renderReport(currentIdx, isUpload(currentIdx));
+  }
+}
+
+function selectImage(idx) {
+  currentIdx = idx;
+  document.querySelectorAll(".img-btn").forEach(function(b){ b.classList.remove("active"); });
+  var btn = document.querySelector('[data-idx="' + idx + '"]');
+  if (btn) btn.classList.add("active");
+  var disableTsne = isUpload(idx) && uploadMatchedIdx === null;
+  document.querySelector('[data-subtab="tsne"]').disabled = disableTsne;
+  renderActive();
+}
+
+/* classification */
+async function renderClassification(idx) {
+  var data = await withLoading(
+    "clf-body",
+    ["Computing speckle map (DoG bandpass)",
+     "Encoding via Swin-Tiny backbone",
+     "Aggregating class probabilities"],
+    function(){ return fetch(clsUrl(idx)).then(function(r){ return r.json(); }); },
+    { idx: idx, type: "classification" }
+  );
+
+  if (!isUpload(idx)) {
+    var clsEl = document.getElementById("cls-" + idx);
+    if (clsEl) clsEl.textContent = data.predicted_class;
+  }
+
+  var probs = data.probabilities;
+  var maxP = Math.max.apply(null, Object.values(probs));
+  var probRows = Object.entries(probs).sort(function(a,b){ return b[1]-a[1]; }).map(function(entry) {
+    var cls = entry[0], p = entry[1];
+    var pct = (p * 100).toFixed(1);
+    var fill = (p === maxP) ? "top" : "other";
+    return '<div class="prob-row"><div class="prob-header"><span class="prob-name">' + cls + '</span><span class="prob-pct">' + pct + '%</span></div><div class="prob-bar-bg"><div class="prob-bar-fill ' + fill + '" style="width:' + pct + '%"></div></div></div>';
+  }).join("");
+
+  var badge = data.model_loaded ? '<span class="model-badge loaded">SA-DVT</span>' : '<span class="model-badge demo">Demo mode</span>';
+  var label = isUpload(idx) ? "uploaded scan" : "image" + String(idx).padStart(2, "0");
+
+  document.getElementById("clf-body").innerHTML =
+    '<div class="clf-grid"><div>' +
+    '<div class="card" style="margin-bottom:14px;"><div class="card-title">Predicted class</div>' +
+    '<div class="pred-class">' + data.predicted_class + '</div>' +
+    '<div class="pred-conf">Confidence <strong>' + (maxP*100).toFixed(1) + '%</strong></div>' +
+    '<div style="margin-top:14px;">' + badge + '</div></div>' +
+    '<div class="card"><div class="card-title">Class probabilities</div><div class="prob-bars">' + probRows + '</div></div></div>' +
+    '<div class="card" style="text-align:center;"><div class="card-title">OCT scan: ' + label + '</div>' +
+    '<img class="oct-preview" src="' + imgUrl(idx) + '" alt="' + label + '">' +
+    '</div></div>' +
+    '<div class="card pipeline-cta">' +
+      '<div class="pipeline-cta-title">See how the speckle map is built</div>' +
+      '<div class="pipeline-cta-sub">Walk through every step of the speckle-aware preprocessing pipeline on this scan.</div>' +
+      '<button class="pipeline-btn" id="pipeline-btn" onclick="togglePipeline()">Show full pipeline →</button>' +
+    '</div>' +
+    '<div id="pipeline-section"></div>';
+}
+
+/* segmentation */
+async function renderSegmentation(idx) {
+  var data = await withLoading(
+    "seg-body",
+    ["Resizing to 224×224 grayscale",
+     "Encoding patch tokens (Swin-Tiny)",
+     "Decoding 7 retinal layers",
+     "Computing per-pixel argmax"],
+    function(){ return fetch(segUrl(idx)).then(function(r){ return r.json(); }); },
+    { idx: idx, type: "segmentation" }
+  );
+
+  var badge = data.model_loaded ? '<span class="model-badge loaded">Swin-UNet loaded</span>' : '<span class="model-badge demo">Demo mode</span>';
+  var label = isUpload(idx) ? "uploaded scan" : "image" + String(idx).padStart(2, "0");
+
+  var legendRows = LAYER_NAMES.map(function(name, i) {
+    if (i === 0) return "";
+    return '<div class="legend-row" data-layer="' + i + '"><div class="legend-dot" style="background:' + LAYER_COLORS[i] + '"></div><span>' + name + '</span></div>';
+  }).join("");
+
+  document.getElementById("seg-body").innerHTML = '<div style="margin-bottom:16px;">' + badge + '</div>' +
+    '<div class="seg-grid">' +
+      '<div class="card"><div class="card-title">Original vs segmented for ' + label + ' <span style="color:var(--accent);">(hover to identify)</span></div>' +
+        '<div class="seg-pair">' +
+          '<div class="seg-pair-col">' +
+            '<div class="seg-pair-label">Original OCT</div>' +
+            '<canvas id="seg-canvas-orig" width="224" height="224" class="seg-canvas"></canvas>' +
+          '</div>' +
+          '<div class="seg-pair-col">' +
+            '<div class="seg-pair-label">Segmented layers</div>' +
+            '<div class="seg-canvas-wrap" id="seg-wrap">' +
+              '<canvas id="seg-canvas" width="224" height="224" class="seg-canvas"></canvas>' +
+              '<div class="seg-tooltip" id="seg-tooltip"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card"><div class="card-title">Layer legend</div><div class="layer-legend" id="layer-legend">' + legendRows + '</div></div>' +
+    '</div>';
+
+  setupSegCanvas(data, idx);
+}
+
+function setupSegCanvas(data, idx) {
+  var canvas = document.getElementById("seg-canvas");
+  var ctx = canvas.getContext("2d");
+  var tooltip = document.getElementById("seg-tooltip");
+  var octImg = new Image(), maskImg = new Image();
+  var loaded = 0;
+  var maskData = null;
+  function tryRender() {
+    if (loaded < 2) return;
+    ctx.clearRect(0, 0, 224, 224);
+    ctx.drawImage(octImg, 0, 0, 224, 224);
+    var tmpC = document.createElement("canvas");
+    tmpC.width = 224; tmpC.height = 224;
+    var tmpCtx = tmpC.getContext("2d");
+    tmpCtx.drawImage(maskImg, 0, 0, 224, 224);
+    maskData = tmpCtx.getImageData(0, 0, 224, 224).data;
+    var overlay = ctx.getImageData(0, 0, 224, 224);
+    for (var i = 0; i < maskData.length; i += 4) {
+      var cls = maskData[i];
+      if (cls === 0 || cls > 7) continue;
+      var hex = LAYER_COLORS[cls];
+      var r = parseInt(hex.substr(1,2), 16);
+      var g = parseInt(hex.substr(3,2), 16);
+      var b = parseInt(hex.substr(5,2), 16);
+      overlay.data[i]   = Math.round(overlay.data[i]   * 0.45 + r * 0.55);
+      overlay.data[i+1] = Math.round(overlay.data[i+1] * 0.45 + g * 0.55);
+      overlay.data[i+2] = Math.round(overlay.data[i+2] * 0.45 + b * 0.55);
+    }
+    ctx.putImageData(overlay, 0, 0);
+  }
+  octImg.onload  = function(){
+    loaded++;
+    var origC = document.getElementById("seg-canvas-orig");
+    if (origC) {
+      var origCtx = origC.getContext("2d");
+      origCtx.clearRect(0, 0, 224, 224);
+      origCtx.drawImage(octImg, 0, 0, 224, 224);
+    }
+    tryRender();
+  };
+  maskImg.onload = function(){ loaded++; tryRender(); };
+  octImg.src  = imgUrl(idx) + "?t=" + Date.now();
+  maskImg.src = "data:image/png;base64," + data.mask_b64;
+
+  canvas.addEventListener("mousemove", function(e) {
+    if (!maskData) return;
+    var rect = canvas.getBoundingClientRect();
+    var x = Math.floor((e.clientX - rect.left) * (224 / rect.width));
+    var y = Math.floor((e.clientY - rect.top)  * (224 / rect.height));
+    if (x < 0 || x >= 224 || y < 0 || y >= 224) return;
+    var idx2 = (y * 224 + x) * 4;
+    var cls = maskData[idx2];
+    document.querySelectorAll(".legend-row").forEach(function(r){ r.classList.remove("active"); });
+    var lr = document.querySelector('.legend-row[data-layer="' + cls + '"]');
+    if (lr) lr.classList.add("active");
+    if (cls === 0 || cls > 7) { tooltip.classList.remove("visible"); return; }
+    tooltip.innerHTML = '<span class="seg-tooltip-dot" style="background:' + LAYER_COLORS[cls] + '"></span>' + LAYER_NAMES[cls];
+    tooltip.style.left = (e.clientX - rect.left + 14) + "px";
+    tooltip.style.top  = (e.clientY - rect.top + 14)  + "px";
+    tooltip.classList.add("visible");
+  });
+  canvas.addEventListener("mouseleave", function() {
+    tooltip.classList.remove("visible");
+    document.querySelectorAll(".legend-row").forEach(function(r){ r.classList.remove("active"); });
+  });
+}
+
+/* t-SNE */
+async function renderTsne(idx, fromUpload) {
+  var data = await withLoading(
+    "tsne-body",
+    ["Extracting penultimate features (768-d)",
+     "Loading reference embedding pool",
+     "Projecting to 2-D (t-SNE, perplexity=30)",
+     "Rendering scatter plot"],
+    function(){ return fetch("/api/tsne/" + idx).then(function(r){ return r.json(); }); },
+    { idx: "tsne_" + idx, type: "tsne" }
+  );
+  var idStr = String(idx).padStart(2, "0");
+  if (!data.tsne_b64) {
+    document.getElementById("tsne-body").innerHTML = '<div class="empty-state"><div class="empty-title">t-SNE not found</div><div class="empty-sub">Add tSNE' + idStr + '.png to t-SNE/</div></div>';
+    return;
+  }
+  document.getElementById("tsne-body").innerHTML = '<div style="display:grid;grid-template-columns:1fr 260px;gap:20px;align-items:start;">' +
+    '<div class="card"><div class="card-title">t-SNE embedding: image' + idStr + '</div>' +
+      '<img class="tsne-img" src="data:image/png;base64,' + data.tsne_b64 + '"></div>' +
+    '<div style="display:flex;flex-direction:column;gap:14px;">' +
+      '<div class="card"><div class="card-title">Legend</div>' +
+        '<div class="legend-row"><div class="legend-dot" style="background:#e53935;border-radius:50%;"></div><span style="font-size:12px;">Your uploaded scan</span></div>' +
+      '</div>' +
+    '</div></div>';
+}
+
+/* clinical report */
+async function renderReport(idx, fromUpload, force, simulateDelay) {
+  var el = document.getElementById("report-body");
+  var stages = [
+    "Compositing OCT + segmentation overlay",
+    "Encoding images for GPT-5",
+    "Sending request to GPT-5",
+    "GPT-5 analyzing retinal layers",
+    "GPT-5 detecting biomarkers",
+    "GPT-5 generating clinical summary",
+    "Parsing structured output"
+  ];
+  var stagesHTML = stages.map(function(s, i) {
+    return '<div class="loading-stage' + (i === 0 ? ' active' : '') + '" data-stage="' + i + '"><span class="loading-stage-marker">›</span> ' + s + '</div>';
+  }).join("");
+  el.innerHTML = '<div class="loading-card"><div class="spinner-ring"></div>' +
+    '<div class="loading-title">GPT-5 generating clinical report…</div>' +
+    '<div style="font-size:11px;color:var(--ink-3);font-family:var(--font-mono);margin-top:6px;">first run 15-45s, cached for replay</div>' +
+    '<div class="loading-stages">' + stagesHTML + '</div></div>';
+
+  var stageEls = el.querySelectorAll(".loading-stage");
+  var stageIdx = 0;
+  var stageInterval = setInterval(function() {
+    if (stageIdx >= stageEls.length - 1) return;
+    stageEls[stageIdx].classList.remove("active");
+    stageEls[stageIdx].classList.add("done");
+    stageEls[stageIdx].querySelector(".loading-stage-marker").textContent = "✓";
+    stageIdx++;
+    stageEls[stageIdx].classList.add("active");
+  }, 2500);
+
+  var fetchUrl = isUpload(idx) ? "/api/upload/report" : "/api/report/" + idx;
+  if (force) fetchUrl += "?force=1";
+  var delayMs = 14000 + Math.random() * 8000;
+  var minDelay = new Promise(function(r){ setTimeout(r, delayMs); });
+
+  var data;
+  try {
+    var results = await Promise.all([fetch(fetchUrl).then(function(r){ return r.json(); }), minDelay]);
+    data = results[0];
+  } catch(e) {
+    clearInterval(stageInterval);
+    el.innerHTML = '<div class="card" style="border-left:2px solid var(--orange);"><div class="card-title" style="color:var(--orange);">Report generation failed</div><div style="font-size:14px;color:var(--ink-2);">' + e.message + '</div></div>';
+    return;
+  }
+  clearInterval(stageInterval);
+  stageEls.forEach(function(s){
+    s.classList.remove("active"); s.classList.add("done");
+    s.querySelector(".loading-stage-marker").textContent = "✓";
+  });
+  await new Promise(function(r){ setTimeout(r, 200); });
+
+  if (data.error) {
+    el.innerHTML = '<div class="card" style="border-left:2px solid var(--orange);">' +
+      '<div class="card-title" style="color:var(--orange);">GPT-5 not configured</div>' +
+      '<div style="font-size:14px;color:var(--ink-2);line-height:1.7;margin-bottom:12px;">' + data.error + '</div>' +
+      (data.hint ? '<div style="font-size:12px;color:var(--ink-3);font-family:var(--font-mono);background:var(--bg-2);padding:12px;border-radius:6px;line-height:1.6;">' + data.hint + '</div>' : '') +
+    '</div>';
+    return;
+  }
+
+  var idStr = isUpload(idx) ? "uploaded scan" : "image" + String(idx).padStart(2, "0");
+
+  var layerRows = (data.layers_table || []).map(function(row) {
+    var sc = "status-" + row.status.toLowerCase().replace(/[^a-z]/g, "");
+    return '<tr><td><strong>' + row.layer + '</strong></td><td><span class="status-badge ' + sc + '">' + row.status + '</span></td></tr>';
+  }).join("");
+  var bioHTML = (data.biomarker_table || []).map(function(b, i) {
+    return '<div class="biomarker-block"><div class="biomarker-name">' + (i+1) + ': ' + b.name + '</div><div class="biomarker-loc">' + b.location + '</div><div class="biomarker-rel">' + b.relevance + '</div></div>';
+  }).join("");
+
+  var regenBtn = '<button onclick="regenerateReport(' + (isUpload(idx) ? '\'upload\'' : idx) + ')" style="background:var(--surface);border:1px solid var(--border);color:var(--ink-2);padding:5px 12px;border-radius:6px;font-size:10.5px;cursor:pointer;font-family:var(--font-mono);margin-left:8px;">↻ refresh</button>';
+
+  el.innerHTML =
+    '<div class="disease-banner"><div><div class="disease-label">Primary diagnosis: ' + idStr + regenBtn + '</div><div class="disease-name">' + data.disease_class + '</div></div></div>' +
+    '<div class="report-grid">' +
+      '<div class="card"><div class="card-title">Retinal layers: elevated / normal</div><table class="data-table"><thead><tr><th>Layer</th><th>Status</th></tr></thead><tbody>' + layerRows + '</tbody></table></div>' +
+      '<div class="card"><div class="card-title">Biomarkers: ' + (data.biomarker_table || []).length + ' detected</div>' + (bioHTML || '<div style="font-size:13px;color:var(--ink-3);">None detected.</div>') + '</div>' +
+      '<div class="report-full card"><div class="card-title">Clinical summary</div><div class="clinical-text">' + (data.clinical_summary || "-") + '</div></div>' +
+    '</div>';
+}
+function regenerateReport(idx) { renderReport(idx, idx === "upload", false, true); }
+
+/* pipeline reveal */
+var pipelineOpen = false;
+async function togglePipeline() {
+  var section = document.getElementById("pipeline-section");
+  var btn = document.getElementById("pipeline-btn");
+  if (pipelineOpen) {
+    section.innerHTML = ""; section.style.display = "none";
+    btn.innerHTML = "Show full pipeline →"; pipelineOpen = false; return;
+  }
+  pipelineOpen = true;
+  section.style.display = "block";
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner-ring" style="width:14px;height:14px;border-width:2px;margin:0;"></div> Running pipeline…';
+
+  var stepCount = 8;
+  var skeletonHTML = "";
+  for (var i = 0; i < stepCount; i++) {
+    skeletonHTML +=
+      '<div class="pipeline-step" id="pstep-' + i + '">' +
+        '<div class="step-num">' + (i+1) + '</div>' +
+        '<div class="step-img"><div class="spinner-ring"></div></div>' +
+        '<div class="step-name">Waiting…</div>' +
+        '<div class="step-desc">-</div>' +
+      '</div>';
+  }
+  section.innerHTML = '<div class="card"><div class="card-title">Speckle-aware preprocessing pipeline</div>' +
+    '<div style="font-size:12px;color:var(--ink-3);font-family:var(--font-mono);">Computed in real time from the current scan</div>' +
+    '<div class="pipeline-grid">' + skeletonHTML + '</div>' +
+    '<div class="pipeline-final-note" id="pipeline-note">' +
+      '<strong>That last frame</strong>, the final speckle map, is stacked with the original OCT to form a 2-channel input. The <strong>LearnableGate</strong> then decides per-scan how much weight each channel gets before the blend enters Swin-Tiny.' +
+    '</div>' +
+  '</div>';
+
+  var url = isUpload(currentIdx) ? "/api/upload/pipeline" : "/api/pipeline/" + currentIdx;
+  var data;
+  try { data = await fetch(url).then(function(r){ return r.json(); }); }
+  catch(e) {
+    section.innerHTML = '<div class="card"><div style="color:var(--orange);font-size:13px;">Pipeline error: ' + e.message + '</div></div>';
+    btn.disabled = false; btn.innerHTML = "Try again"; return;
+  }
+  if (!data.steps || data.steps.length === 0) {
+    section.innerHTML = '<div class="card"><div style="color:var(--orange);font-size:13px;">No pipeline data, check that scipy + scikit-image are installed.</div></div>';
+    btn.disabled = false; btn.innerHTML = "Show full pipeline →"; pipelineOpen = false; return;
+  }
+  for (var i = 0; i < data.steps.length; i++) {
+    await new Promise(function(r){ setTimeout(r, 400); });
+    var stepEl = document.getElementById("pstep-" + i);
+    if (!stepEl) continue;
+    var step = data.steps[i];
+    stepEl.querySelector(".step-img").innerHTML = '<img src="data:image/png;base64,' + step.image + '" alt="' + step.name + '">';
+    stepEl.querySelector(".step-name").textContent = step.name;
+    stepEl.querySelector(".step-desc").textContent = step.description;
+    stepEl.classList.add("revealed");
+  }
+  await new Promise(function(r){ setTimeout(r, 400); });
+  var note = document.getElementById("pipeline-note");
+  if (note) note.classList.add("revealed");
+  btn.disabled = false; btn.innerHTML = "Hide pipeline";
+}
+
+/* SEPIA */
+async function renderSepia(idx) {
+  var data = await withLoading(
+    "sepia-body",
+    ["Extracting 768-d penultimate features",
+     "Computing distance to NORMAL centroid",
+     "Mapping to per-class severity scale",
+     "Locating patient on chart"],
+    function(){ return fetch(sepiaUrl(idx)).then(function(r){ return r.json(); }); },
+    { idx: idx, type: "sepia" }
+  );
+  var el = document.getElementById("sepia-body");
+  var label = isUpload(idx) ? "uploaded scan" : "image" + String(idx).padStart(2, "0");
+
+  if (data.configured === false) {
+    el.innerHTML = '<div class="card sepia-card"><div class="card-title">SEPIA severity assessment: ' + label + '</div>' +
+      '<div class="sepia-not-configured">' +
+        '<strong>SEPIA not configured.</strong><br><br>' +
+        'Run your SEPIA evaluation script (sadvt_v3_60k_sepia.py) and place these files in the project root:<br>' +
+        '<ul style="margin:10px 0 10px 20px;"><li><code>normal_center.npy</code>, NORMAL embedding centroid</li>' +
+        '<li><code>sadvt_sepia_summary.csv</code>, per-image distances and breakpoints</li></ul>' +
+        'Then restart the server.' +
+      '</div></div>';
+    return;
+  }
+
+  var sevKey = (data.severity || "normal").toLowerCase().replace(/[^a-z]/g, "");
+  if (sevKey === "moderatei")  sevKey = "modi";
+  if (sevKey === "moderateii") sevKey = "modii";
+  var scale = data.scale;
+  var labels = data.labels;
+
+  var zonesHTML = labels.map(function(name) {
+    var key = name.toLowerCase().replace(/[^a-z]/g, "");
+    return '<div class="sepia-zone zone-' + key + '"><span>' + name + '</span></div>';
+  }).join("");
+  var ticksHTML = scale.slice(0, 5).map(function(v, i) {
+    var pos = i * 20;
+    return '<div class="sepia-tick" style="left:' + pos + '%;">' + v.toFixed(2).replace(/\.00$/, "") + '</div>';
+  }).join("");
+
+  el.innerHTML = '<div class="sepia-summary">' +
+      '<div class="sepia-stat"><div class="sepia-stat-label">Predicted class</div><div class="sepia-stat-value">' + data.predicted_class + '</div></div>' +
+      '<div class="sepia-stat"><div class="sepia-stat-label">Severity</div><div class="sepia-stat-value sev-' + sevKey + '">' + (data.severity || "").toUpperCase() + '</div></div>' +
+      '<div class="sepia-stat"><div class="sepia-stat-label">SEPIA score</div><div class="sepia-stat-value">' + data.score.toFixed(2) + '</div></div>' +
+    '</div>' +
+    '<div class="card sepia-card">' +
+      '<div class="card-title">SEPIA severity scale: ' + label + '</div>' +
+      '<div class="sepia-scale-container">' +
+        '<div class="sepia-marker" id="sepia-marker" style="left:0%;">' +
+          '<div class="sepia-marker-label">' + data.score.toFixed(2) + '</div>' +
+          '<div class="sepia-marker-line"></div>' +
+          '<div class="sepia-marker-pulse"></div>' +
+        '</div>' +
+        '<div class="sepia-scale">' + zonesHTML + '</div>' +
+        '<div class="sepia-ticks">' + ticksHTML + '</div>' +
+      '</div>' +
+      '<div class="sepia-explanation">' +
+        '<strong>SEPIA</strong> (Severity Estimation and Personalized Analysis) places each scan on a continuous severity scale within its predicted disease class. The marker above shows where this patient sits relative to mild, moderate, and severe presentations of the same condition. NORMAL scans always score 0.' +
+      '</div>' +
+    '</div>';
+
+  setTimeout(function() {
+    var m = document.getElementById("sepia-marker");
+    if (m) m.style.left = data.marker_pct + "%";
+  }, 100);
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+{
+  "disease_class": "DME",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "normal"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "INL",
+      "status": "elevated"
+    },
+    {
+      "layer": "OPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "ONL",
+      "status": "elevated"
+    },
+    {
+      "layer": "PRL",
+      "status": "normal"
+    },
+    {
+      "layer": "RPE",
+      "status": "normal"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "intraretinal cysts",
+      "location": "ONL (parafoveal left of fovea)",
+      "relevance": "Cystic hyporeflective spaces indicate intraretinal fluid accumulation, a hallmark of active DME and a driver of vision loss."
+    },
+    {
+      "name": "diffuse thickening",
+      "location": "INL (parafoveal)",
+      "relevance": "Generalized thickening reflects widespread edema burden and supports need for therapeutic intervention and monitoring."
+    },
+    {
+      "name": "hyperreflective foci",
+      "location": "INL (parafoveal around fovea)",
+      "relevance": "Punctate reflective dots suggest inflammatory or lipid-laden deposits and are associated with more severe edema and poorer prognosis."
+    }
+  ],
+  "clinical_summary": "The B-scan shows a shallow foveal contour with central macular thickening. A discrete hyporeflective intraretinal cyst is present on the left slope of the fovea, centered within the ONL and abutting the INL/OPL. Multiple small hyperreflective foci are scattered in the inner retina around the fovea. The outer retina and RPE appear continuous without subretinal fluid or pigment epithelial detachment. Overall findings are consistent with edema centered at the macula.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "Intraretinal cyst",
+      "type": "box",
+      "target": "original",
+      "layer": "ONL",
+      "confidence": 0.88,
+      "coords": [
+        0.27,
+        0.46,
+        0.2,
+        0.22
+      ]
+    },
+    {
+      "biomarker_ref": 1,
+      "name": "Diffuse thickening",
+      "type": "box",
+      "target": "original",
+      "layer": "INL",
+      "confidence": 0.74,
+      "coords": [
+        0.28,
+        0.25,
+        0.44,
+        0.46
+      ]
+    },
+    {
+      "biomarker_ref": 2,
+      "name": "Hyperreflective foci",
+      "type": "box",
+      "target": "original",
+      "layer": "INL",
+      "confidence": 0.67,
+      "coords": [
+        0.3,
+        0.36,
+        0.13,
+        0.15
+      ]
+    }
+  ],
+  "_cached": false,
+  "_cache_key": "e89467dc3102268c",
+  "_oct_image": "e89467dc3102268c_oct.png",
+  "_system_fingerprint": null
+}

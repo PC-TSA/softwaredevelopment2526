@@ -1,0 +1,57 @@
+{
+  "disease_class": "CNV",
+  "layers_table": [
+    {
+      "layer": "NFL",
+      "status": "elevated"
+    },
+    {
+      "layer": "GCL/IPL",
+      "status": "elevated"
+    },
+    {
+      "layer": "INL",
+      "status": "disrupted"
+    },
+    {
+      "layer": "OPL",
+      "status": "disrupted"
+    },
+    {
+      "layer": "ONL",
+      "status": "disrupted"
+    },
+    {
+      "layer": "PRL",
+      "status": "elevated"
+    },
+    {
+      "layer": "RPE",
+      "status": "irregular"
+    }
+  ],
+  "biomarker_table": [
+    {
+      "name": "intraretinal fluid (cyst)",
+      "location": "INL/OPL central fovea",
+      "relevance": "Intraretinal fluid reflects active exudation in the setting of CNV and is associated with decreased visual acuity. Its presence typically guides initiation or continuation of anti-VEGF therapy."
+    }
+  ],
+  "clinical_summary": "Segmentation demonstrates a prominent domed elevation of the neurosensory retina centrally, with preserved continuity in the NFL and GCL/IPL, indicating elevation. The INL, OPL, and ONL show focal disruption corresponding to a large intraretinal hyporeflective cavity. The PRL remains continuous but bowed over the lesion, while the RPE contour is continuous with mild undulation and no definite detachment. The raw B-scan shows a single, large intraretinal cyst centered at the fovea without clear subretinal fluid, pigment epithelial detachment, subretinal hyperreflective material, or hemorrhagic shadowing.",
+  "roi_list": [
+    {
+      "biomarker_ref": 0,
+      "name": "intraretinal fluid (cyst)",
+      "type": "box",
+      "target": "both",
+      "layer": "INL",
+      "confidence": 0.9,
+      "coords": [
+        0.34,
+        0.18,
+        0.28,
+        0.44
+      ]
+    }
+  ]
+}
