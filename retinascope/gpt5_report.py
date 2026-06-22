@@ -27,8 +27,13 @@ def _get_api_key():
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if key:
         return key
-    env_file = Path(__file__).parent / ".env"
-    if env_file.exists():
+    env_files = [
+        Path(__file__).resolve().parent / ".env",
+        Path(__file__).resolve().parent.parent / ".env",
+    ]
+    for env_file in env_files:
+        if not env_file.exists():
+            continue
         for line in env_file.read_text().splitlines():
             line = line.strip()
             if line.startswith("OPENAI_API_KEY="):
