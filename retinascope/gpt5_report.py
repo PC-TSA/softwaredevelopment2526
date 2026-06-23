@@ -1,10 +1,3 @@
-"""
-GPT-5 Clinical Report Generator
-- Hash-based caching: same image bytes -> same cached report (guaranteed)
-- temperature=0 + seed=42 for additional determinism on cache miss
-- Layer status simplified to {elevated, normal}
-"""
-
 import os, json, hashlib, base64, io
 from pathlib import Path
 from typing import Optional, Dict, Any
@@ -15,14 +8,11 @@ try:
 except ImportError:
     OPENAI_AVAILABLE = False
 
-
 ALLOWED_LAYERS    = ["NFL", "GCL/IPL", "INL", "OPL", "ONL", "PRL", "RPE"]
 ALLOWED_STATUS    = ["normal", "elevated"]
 ALLOWED_ROI_TYPES = ["box", "poly"]
 ALLOWED_TARGETS   = ["original", "seg", "both"]
 
-
-# ── API key resolution ────────────────────────────────────────────────────────
 def _get_api_key():
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if key:
@@ -40,7 +30,6 @@ def _get_api_key():
                 return line.split("=", 1)[1].strip().strip('"').strip("'")
     return None
 
-
 def get_client():
     if not OPENAI_AVAILABLE:
         return None
@@ -53,20 +42,15 @@ def get_client():
         print(f"OpenAI client init error: {e}")
         return None
 
-
 def is_configured():
     return OPENAI_AVAILABLE and _get_api_key() is not None
 
-
-# ── helpers ───────────────────────────────────────────────────────────────────
 def image_hash(pil_image) -> str:
     buf = io.BytesIO()
     pil_image.save(buf, format="PNG")
     return hashlib.sha256(buf.getvalue()).hexdigest()[:16]
 
-
 def _pil_to_b64(pil_image, max_dim=1024):
-    """Resize so longest side <= max_dim (standardizes what GPT-5 sees) and encode."""
     from PIL import Image as _PIL
     w, h = pil_image.size
     if max(w, h) > max_dim:
@@ -78,8 +62,6 @@ def _pil_to_b64(pil_image, max_dim=1024):
     pil_image.save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode(), w, h
 
-
-# ── prompt + tool schema ──────────────────────────────────────────────────────
 def build_prompt(disease_class: str, img_w: int = 1024, img_h: int = 512) -> str:
     return f"""
 You are a retina-specialized medical vision-language model.
@@ -141,7 +123,6 @@ EVIDENCE RULES:
 - Create separate rows for distinct lesions; do not merge.
 - Length(roi_list) MUST equal length(biomarker_table).
 """.strip()
-
 
 def build_tools_schema(disease_class: str):
     return [{
@@ -207,9 +188,7 @@ def build_tools_schema(disease_class: str):
         },
     }]
 
-
 def _extract_report(resp):
-    """Returns (report_dict, error_string). One of them is always None."""
     try:
         choice = resp.choices[0]
         msg = choice.message
@@ -217,7 +196,7 @@ def _extract_report(resp):
 
         tool_calls = getattr(msg, "tool_calls", None) or []
         for tc in tool_calls:
-            if getattr(tc, "type", "") == "function" and \
+            if getattr(tc, "type", "") == "function" and\
                getattr(tc.function, "name", "") == "submit_oct_report":
                 args_str = tc.function.arguments or ""
                 try:
@@ -227,7 +206,6 @@ def _extract_report(resp):
                                   f"This usually means GPT-5 hit max_completion_tokens "
                                   f"mid-output. finish_reason={finish}, args length={len(args_str)} chars.")
 
-        # No tool call -- the model returned text or refused
         text = (getattr(msg, "content", "") or "").strip()
         if not text:
             return None, (f"GPT-5 returned an empty response with no tool call. "
@@ -238,8 +216,6 @@ def _extract_report(resp):
     except Exception as e:
         return None, f"Extraction exception: {e}"
 
-
-# ── main entry point ──────────────────────────────────────────────────────────
 def generate_report(
     oct_pil,
     seg_pil,
@@ -247,17 +223,11 @@ def generate_report(
     cache_dir: Path,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """
-    Returns report dict (with '_cached' boolean and '_cache_key', or 'error' on failure).
-    """
     cache_dir = Path(cache_dir)
 
-    # Cache key = hash(OCT image bytes) ONLY -- disease class is stored inside the JSON.
-    # This prevents classifier-flipping (e.g. CNV 51% vs DME 49%) from changing the key.
     h = image_hash(oct_pil)
     cache_path = cache_dir / f"{h}.json"
 
-    # Check cache first
     if cache_path.exists() and not force:
         try:
             with open(cache_path) as f:
@@ -265,14 +235,13 @@ def generate_report(
             report["_cached"] = True
             report["_cache_key"] = h
             report["_oct_image"] = f"{h}_oct.png"
-            print(f"✓ CACHE HIT for image hash {h} (disease={report.get('disease_class','?')})")
+            print(f"Cache hit for image hash {h} (disease={report.get('disease_class','?')})")
             return report
         except Exception as e:
-            print(f"⚠ cache load error: {e}")
+            print(f"Cache load error: {e}")
 
-    print(f"✗ CACHE MISS for image hash {h} -- calling GPT-5 fresh (this WILL produce a new report)")
+    print(f"Cache miss for image hash {h}; calling GPT-5")
 
-    # Cache miss -- call GPT-5
     if not OPENAI_AVAILABLE:
         return {"error": "openai package not installed. Run: pip install openai"}
 
@@ -285,7 +254,6 @@ def generate_report(
 
     oct_b64, oct_w, oct_h = _pil_to_b64(oct_pil, max_dim=1024)
 
-    # Save the EXACT image GPT-5 sees, so the frontend can overlay boxes on the same pixels
     cache_dir.mkdir(parents=True, exist_ok=True)
     resized_oct_path = cache_dir / f"{h}_oct.png"
     if not resized_oct_path.exists():
@@ -301,7 +269,7 @@ def generate_report(
         {"type": "text", "text": build_prompt(disease_class, img_w=oct_w, img_h=oct_h)},
         {"type": "image_url", "image_url": {
             "url": f"data:image/png;base64,{oct_b64}",
-            "detail": "high"          # full-resolution tiling for better spatial precision
+            "detail": "high"
         }},
     ]
     if seg_pil is not None:
@@ -326,7 +294,6 @@ def generate_report(
         max_completion_tokens=4000,
     )
 
-    # Try with seed first; retry without seed if that fails (seed + vision + tools is finicky)
     report = None
     err = None
     last_err = None
@@ -345,7 +312,7 @@ def generate_report(
         report, err = _extract_report(resp)
         if report:
             if attempt == 2:
-                print("✓ GPT-5 succeeded on retry without seed")
+                print("GPT-5 succeeded on retry without seed")
             break
         last_err = f"Attempt {attempt}: {err}"
         print(last_err)
@@ -353,29 +320,24 @@ def generate_report(
     if not report:
         return {"error": last_err or "GPT-5 returned no parsable report after 2 attempts"}
 
-    # Force disease class to match the classifier's prediction
     report["disease_class"] = disease_class
     report["_cached"] = False
     report["_cache_key"] = h
     report["_oct_image"] = f"{h}_oct.png"
-    # System fingerprint helps debug when seed-based determinism breaks
-    # (changes whenever OpenAI updates the model server config)
+
     report["_system_fingerprint"] = getattr(resp, "system_fingerprint", None) if resp else None
 
-    # Persist to cache for guaranteed consistency on future calls
     try:
         cache_dir.mkdir(parents=True, exist_ok=True)
         with open(cache_path, "w") as f:
             json.dump(report, f, indent=2)
-        print(f"✓ CACHE WRITE: {cache_path.name} ({len(json.dumps(report))} bytes)")
+        print(f"Cache write: {cache_path.name} ({len(json.dumps(report))} bytes)")
     except Exception as e:
-        print(f"⚠ cache save error: {e}")
+        print(f"Cache save error: {e}")
 
     return report
 
-
 def clear_cache_for(oct_pil, disease_class, cache_dir):
-    """Manually invalidate cache for a specific image+class."""
     h = image_hash(oct_pil)
     cache_path = Path(cache_dir) / f"{h}_{disease_class}.json"
     if cache_path.exists():

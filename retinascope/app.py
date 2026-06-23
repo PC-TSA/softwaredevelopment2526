@@ -1,8 +1,3 @@
-"""
-RetinaScope — Flask backend
-Adds: file upload + filename matching to preset images for t-SNE/report linkage.
-"""
-
 import io, json, base64, hashlib, uuid, csv, sys, warnings
 from pathlib import Path
 warnings.filterwarnings("ignore")
@@ -18,7 +13,7 @@ try:
     GPT5_MODULE_AVAILABLE = True
 except ImportError:
     GPT5_MODULE_AVAILABLE = False
-    print('⚠ gpt5_report module not found — clinical reports disabled')
+    print("gpt5_report module not found; clinical reports disabled")
 
 try:
     import torch
@@ -67,8 +62,6 @@ NUM_IMAGES  = 11
 
 CURRENT_UPLOAD = {"path": None, "id": None, "matched_idx": None, "filename": None}
 
-
-# ══ SA-DVT ════════════════════════════════════════════════════════════════════
 if TORCH_AVAILABLE:
     class LearnableGating(nn.Module):
         def __init__(self, in_features=8):
@@ -97,7 +90,7 @@ if TORCH_AVAILABLE:
             sp_p75     = sp_sorted[:, int(0.75 * N)].unsqueeze(1)
             sp_contrast = sp_p75 - sp_p25
             sp_active   = (sp_flat > 0).float()
-            sp_active_mean = (oct_flat * sp_active).sum(dim=1, keepdim=True) / \
+            sp_active_mean = (oct_flat * sp_active).sum(dim=1, keepdim=True) /\
                              (sp_active.sum(dim=1, keepdim=True) + 1e-6)
             feat = torch.cat([oct_mean, oct_std, oct_p25, oct_p75,
                               sp_density, sp_std, sp_contrast, sp_active_mean], dim=1)
@@ -126,7 +119,6 @@ if TORCH_AVAILABLE:
             return self.head(out)
 
         def extract_features(self, x):
-            """Returns 768-d backbone output (penultimate features) for SEPIA."""
             oct_img = x[:, 0:1]
             speckle = x[:, 1:2]
             weights = self.gate(oct_img, speckle)
@@ -135,8 +127,6 @@ if TORCH_AVAILABLE:
             blended = w_oct * oct_img + w_speckle * speckle
             return self.backbone(blended)
 
-
-# ══ Swin-UNet ═════════════════════════════════════════════════════════════════
 if TORCH_AVAILABLE:
     class ConvBlock(nn.Module):
         def __init__(self, ic, oc):
@@ -179,8 +169,6 @@ if TORCH_AVAILABLE:
             out = self.head(self.d1(self.d2(self.d3(self.d4(x4, x3), x2), x1)))
             return F.interpolate(out, size=(224, 224), mode="bilinear", align_corners=False)
 
-
-# ══ SpeckleMapTransform ═══════════════════════════════════════════════════════
 class SpeckleMapTransform:
     def __init__(self, low_sigma=1.0, high_sigma=5.0, norm_win=15,
                  percentile=85, min_abs_thresh=0.2, edge_sigma=2, edge_disk_radius=2):
@@ -210,7 +198,6 @@ class SpeckleMapTransform:
         sp_t  = torch.from_numpy(sp).unsqueeze(0).float()
         return torch.cat([oct_t, sp_t], dim=0)
 
-
 def build_clf_transform():
     if not (TORCH_AVAILABLE and SCIPY_AVAILABLE):
         return None
@@ -220,8 +207,6 @@ def build_clf_transform():
         return normalize(speckle_t(pil_img))
     return transform
 
-
-# ══ Model loading ═════════════════════════════════════════════════════════════
 classifier = None
 segmenter = None
 clf_transform = None
@@ -229,7 +214,7 @@ clf_transform = None
 def load_models():
     global classifier, segmenter, clf_transform
     if not TORCH_AVAILABLE:
-        print("⚠ PyTorch not available — demo mode")
+        print("PyTorch not available; demo mode")
         return
     clf_search = (sorted(MODELS_DIR.glob("sadvt_v3_60k_best_seed*.pt")) +
                   sorted(MODELS_DIR.glob("sadvt*.pt")) +
@@ -243,10 +228,10 @@ def load_models():
             model.load_state_dict(state); model.eval()
             classifier = model
             ep, acc = ckpt.get("epoch", "?"), ckpt.get("best_val_acc", "?")
-            print(f"✓ SA-DVT loaded: {p.name}  (epoch={ep}, val_acc={acc})")
+            print(f"SA-DVT loaded: {p.name} (epoch={ep}, val_acc={acc})")
             break
         except Exception as e:
-            print(f"⚠ SA-DVT load error ({p.name}): {e}")
+            print(f"SA-DVT load error ({p.name}): {e}")
 
     seg_search = ([MODELS_DIR / "swinunet_best.pt"] +
                   sorted(MODELS_DIR.glob("swinunet*.pt")) +
@@ -260,19 +245,17 @@ def load_models():
             model.load_state_dict(state); model.eval()
             segmenter = model
             ep, dice = ckpt.get("epoch", "?"), ckpt.get("best_dice", "?")
-            print(f"✓ Swin-UNet loaded: {p.name}  (epoch={ep}, best_dice={dice})")
+            print(f"Swin-UNet loaded: {p.name} (epoch={ep}, best_dice={dice})")
             break
         except Exception as e:
-            print(f"⚠ Swin-UNet load error ({p.name}): {e}")
+            print(f"Swin-UNet load error ({p.name}): {e}")
 
     clf_transform = build_clf_transform()
     if clf_transform:
-        print("✓ SpeckleMapTransform pipeline ready")
+        print("SpeckleMapTransform pipeline ready")
 
 load_models()
 
-
-# ══ helpers ═══════════════════════════════════════════════════════════════════
 def image_path(idx):
     stem = f"image{idx:02d}"
     for ext in (".png", ".jpg", ".jpeg", ".tiff", ".tif"):
@@ -302,8 +285,6 @@ def predict_tta(model, x):
     p2 = F.softmax(model(torch.flip(x, dims=[-1])), dim=1)
     return (p1 + p2) / 2.0
 
-
-# ══ classification + segmentation (PIL-based) ═════════════════════════════════
 def classify_pil(img, fallback_seed=0):
     if classifier is not None and clf_transform is not None and TORCH_AVAILABLE and img is not None:
         try:
@@ -384,7 +365,6 @@ def _render_overlay(mask, img_pil, label):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-
 def load_tsne(idx):
     p = TSNE_DIR / f"tSNE{idx:02d}.png"
     if not p.exists(): return ""
@@ -398,31 +378,25 @@ def load_report(idx):
             return json.load(f)
     return None
 
-
-
-
-# ══ SEPIA scoring (severity quantification) ═══════════════════════════════════
 SEPIA_SCALE = [0.00, 62.60, 96.07, 101.31, 103.30, 106.00]
 SEPIA_LABELS = ["NORMAL", "MILD", "MOD-I", "MOD-II", "SEVERE"]
 
-normal_centroid    = None    # 768-d numpy array
-class_breakpoints  = None    # {"CNV": {bp_raw, q1, q2, q3, n}, ...}
+normal_centroid    = None
+class_breakpoints  = None
 
 def load_sepia():
     global normal_centroid, class_breakpoints
 
-    # NORMAL centroid (768-d)
     for p in [BASE_DIR / "normal_center.npy",
               MODELS_DIR / "normal_center.npy"]:
         if p.exists():
             try:
                 normal_centroid = np.load(p)
-                print(f"✓ SEPIA centroid loaded: {p.name}  shape={normal_centroid.shape}")
+                print(f"SEPIA centroid loaded: {p.name} shape={normal_centroid.shape}")
                 break
             except Exception as e:
-                print(f"⚠ SEPIA centroid load error: {e}")
+                print(f"SEPIA centroid load error: {e}")
 
-    # Per-class breakpoints from SEPIA summary CSV
     for p in [BASE_DIR / "sadvt_sepia_summary.csv",
               BASE_DIR / "sepia_summary.csv"]:
         if not p.exists():
@@ -452,19 +426,17 @@ def load_sepia():
                     "q1": q1, "q2": q2, "q3": q3,
                     "n": int(len(arr)),
                 }
-                print(f"✓ SEPIA {cls}: n={len(arr)}  dist [{mn:.2f}-{mx:.2f}]  q [{q1:.2f}, {q2:.2f}, {q3:.2f}]")
+                print(f"SEPIA {cls}: n={len(arr)} dist [{mn:.2f}-{mx:.2f}] q [{q1:.2f}, {q2:.2f}, {q3:.2f}]")
             break
         except Exception as e:
-            print(f"⚠ SEPIA CSV load error: {e}")
+            print(f"SEPIA CSV load error: {e}")
 
     if normal_centroid is None or class_breakpoints is None:
-        print("⚠ SEPIA not configured (need normal_center.npy + sadvt_sepia_summary.csv in project root)")
+        print("SEPIA not configured (need normal_center.npy + sadvt_sepia_summary.csv in project root)")
 
 load_sepia()
 
-
 def piecewise_scale(dist, bp_raw, bp_pct):
-    """Map raw distance to chart scale via piecewise linear interpolation."""
     dist = float(np.clip(dist, bp_raw[0], bp_raw[-1]))
     for i in range(len(bp_raw) - 1):
         lo_r, hi_r = bp_raw[i], bp_raw[i+1]
@@ -476,9 +448,7 @@ def piecewise_scale(dist, bp_raw, bp_pct):
             return float(lo_p + t * (hi_p - lo_p))
     return float(106.00)
 
-
 def compute_sepia(img, pred_class):
-    """Returns dict with severity, score, dist_to_normal — or None if not configured."""
     if normal_centroid is None or class_breakpoints is None or classifier is None or clf_transform is None:
         return None
 
@@ -487,7 +457,7 @@ def compute_sepia(img, pred_class):
             "severity": "normal",
             "score": 0.0,
             "dist_to_normal": 0.0,
-            "marker_pct": 10.0,         # middle of NORMAL zone
+            "marker_pct": 10.0,
             "scale": SEPIA_SCALE,
             "labels": SEPIA_LABELS,
             "configured": True,
@@ -511,8 +481,6 @@ def compute_sepia(img, pred_class):
         elif dist < q3: sev, zone_idx = "moderate-II", 3
         else:           sev, zone_idx = "severe",      4
 
-        # Marker position: 5 equal-width zones (NORMAL=zone 0, then 4 disease zones)
-        # Within each zone, position by proportional score within that zone's range
         zone_start_pct = zone_idx * 20.0
         score_lo = SEPIA_SCALE[zone_idx]
         score_hi = SEPIA_SCALE[zone_idx + 1]
@@ -534,10 +502,7 @@ def compute_sepia(img, pred_class):
         print(f"SEPIA error: {e}")
         return None
 
-
-
 def get_segmentation_pil(img_pil):
-    """Render the colored segmentation overlay as a PIL image for GPT-5."""
     if not (segmenter is not None and TORCH_AVAILABLE and MPL_AVAILABLE and img_pil is not None):
         return None
     try:
@@ -568,9 +533,7 @@ def get_segmentation_pil(img_pil):
         print(f"seg PIL error: {e}")
         return None
 
-
 def generate_clinical_report(img_pil, force=False):
-    """Top-level: classify -> segment -> GPT-5 -> cache. Returns dict."""
     if not GPT5_MODULE_AVAILABLE:
         return {"error": "GPT-5 module not loaded"}
     if img_pil is None:
@@ -586,10 +549,7 @@ def generate_clinical_report(img_pil, force=False):
         force=force,
     )
 
-
-# ══ Speckle-aware pipeline visualization ══════════════════════════════════════
 def _arr_to_b64(arr, cmap="gray", signed=False):
-    """Render a 2D float array as a base64 PNG using matplotlib."""
     if not MPL_AVAILABLE:
         return ""
     fig, ax = plt.subplots(figsize=(2.5, 2.5), dpi=90)
@@ -604,9 +564,7 @@ def _arr_to_b64(arr, cmap="gray", signed=False):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-
 def generate_pipeline_steps(img: Image.Image):
-    """Run the SpeckleMapTransform step-by-step and return all intermediates."""
     if not (TORCH_AVAILABLE and SCIPY_AVAILABLE and MPL_AVAILABLE) or img is None:
         return {"steps": [], "error": "missing dependencies"}
 
@@ -615,14 +573,12 @@ def generate_pipeline_steps(img: Image.Image):
 
     steps = []
 
-    # 1. Original
     steps.append({
         "name": "Grayscale OCT (224×224)",
         "description": "PIL → L → resize → normalize to [0,1]",
         "image": _arr_to_b64(img_np, cmap="gray"),
     })
 
-    # 2. Low-pass blur
     lowpass = gaussian_filter(img_np, sigma=1.0)
     steps.append({
         "name": "Low-pass blur (σ=1.0)",
@@ -630,7 +586,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(lowpass, cmap="gray"),
     })
 
-    # 3. High-pass blur
     highpass = gaussian_filter(img_np, sigma=5.0)
     steps.append({
         "name": "High-pass blur (σ=5.0)",
@@ -638,7 +593,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(highpass, cmap="gray"),
     })
 
-    # 4. DoG bandpass
     bandpass = lowpass - highpass
     steps.append({
         "name": "DoG band-pass",
@@ -646,7 +600,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(bandpass, cmap="RdBu_r", signed=True),
     })
 
-    # 5. Local Z-normalization
     local_mean = uniform_filter(bandpass, size=15)
     local_sq   = uniform_filter((bandpass - local_mean) ** 2, size=15)
     local_std  = np.sqrt(np.abs(local_sq))
@@ -658,7 +611,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(bp_norm, cmap="RdBu_r", signed=True),
     })
 
-    # 6. Adaptive threshold mask
     valid          = bp_norm[~np.isnan(bp_norm)]
     dyn_thresh     = np.percentile(valid, 85)
     speckle_mask   = (bp_norm > dyn_thresh) & (bp_norm > 0.2)
@@ -668,7 +620,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(speckle_mask.astype(np.float32), cmap="gray"),
     })
 
-    # 7. Vessel detection (Canny + dilate)
     edges       = feature.canny(img_np, sigma=2)
     thick_edges = morphology.dilation(edges, morphology.disk(3))
     steps.append({
@@ -677,7 +628,6 @@ def generate_pipeline_steps(img: Image.Image):
         "image": _arr_to_b64(thick_edges.astype(np.float32), cmap="hot"),
     })
 
-    # 8. Final speckle map
     sp = speckle_mask.astype(np.float32) * (~thick_edges).astype(np.float32)
     steps.append({
         "name": "Final speckle map",
@@ -687,8 +637,6 @@ def generate_pipeline_steps(img: Image.Image):
 
     return {"steps": steps}
 
-
-# ══ Flask app ═════════════════════════════════════════════════════════════════
 app = Flask(__name__, template_folder="templates", static_folder="static")
 
 @app.route("/")
@@ -748,12 +696,9 @@ def api_report(idx):
     report = generate_clinical_report(img, force=force)
     return jsonify(report)
 
-
-# ── upload API ──────────────────────────────────────────────────────────────
 ALLOWED_EXT = (".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".webp")
 
 def _detect_match(filename):
-    """If filename stem matches 'imageNN' pattern (NN in 00..10), return that index."""
     stem = Path(filename).stem.lower()
     for i in range(NUM_IMAGES):
         if stem == f"image{i:02d}":
@@ -827,7 +772,6 @@ def api_upload_segment():
     })
     return jsonify(result)
 
-
 @app.route("/api/pipeline/<int:idx>")
 def api_pipeline(idx):
     img = pil_open_idx(idx)
@@ -840,17 +784,14 @@ def api_upload_pipeline():
     if img is None: return jsonify({"error": "no upload"}), 404
     return jsonify(generate_pipeline_steps(img))
 
-
 @app.route("/api/report-image/<filename>")
 def api_report_image(filename):
-    """Serve the resized OCT that GPT-5 actually saw, for pixel-perfect ROI alignment."""
     from werkzeug.utils import secure_filename
     safe_name = secure_filename(filename)
     p = GPT5_CACHE_DIR / safe_name
     if not p.exists() or not safe_name.endswith(".png"):
         abort(404)
     return send_file(p, mimetype="image/png")
-
 
 @app.route("/api/upload/report")
 def api_upload_report():
@@ -860,7 +801,6 @@ def api_upload_report():
     force = request.args.get("force", "0") == "1"
     report = generate_clinical_report(img, force=force)
     return jsonify(report)
-
 
 @app.route("/api/sepia/<int:idx>")
 def api_sepia(idx):
@@ -894,10 +834,8 @@ def api_upload_sepia():
     sepia["predicted_class"] = pred
     return jsonify(sepia)
 
-
 @app.route("/api/cache/clear", methods=["POST", "GET"])
 def api_cache_clear():
-    """Wipe the GPT-5 cache directory (called on every dashboard page load)."""
     cleared = 0
     if GPT5_CACHE_DIR.exists():
         for f in GPT5_CACHE_DIR.iterdir():
@@ -908,7 +846,6 @@ def api_cache_clear():
                 except Exception:
                     pass
     return jsonify({"cleared": cleared})
-
 
 @app.route("/api/status")
 def api_status():
@@ -921,7 +858,6 @@ def api_status():
         "segmenter_loaded": segmenter is not None,
         "tta_enabled": True,
     })
-
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
