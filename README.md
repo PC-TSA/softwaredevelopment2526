@@ -21,7 +21,7 @@ uv sync
 Run the Flask app:
 
 ```powershell
-.venv\Scripts\python.exe app.py
+uv run app.py
 ```
 
 Open:
@@ -29,14 +29,6 @@ Open:
 ```text
 http://127.0.0.1:5000
 ```
-
-GPT report generation is optional. To enable it, create a `.env` file in the project root:
-
-```text
-OPENAI_API_KEY=your_api_key_here
-```
-
-The dashboard still runs without an API key; only live GPT report generation is disabled.
 
 ## Project Structure
 
